@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Deadline Dodger: Office Streets</title>
+  <link rel="stylesheet" href="./styles/main.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"
+      }
+    }
+  </script>
+</head>
+<body>
+  <canvas id="game-canvas"></canvas>
+  <div id="bay-signs-layer"></div>
+  <div id="floating-labels"></div>
+  <div id="speech-bubble">Mic is muted</div>
+
+  <!-- HUD -->
+  <div id="hud">
+    <div class="hud-card hud-stats">
+      <div class="stat-block">
+        <span class="stat-label">Score</span>
+        <span class="stat-value" id="hud-score">0</span>
+      </div>
+      <div class="stat-block">
+        <span class="stat-label">Best</span>
+        <span class="stat-value" id="hud-best">0</span>
+      </div>
+      <div class="stat-block">
+        <span class="stat-label">Time</span>
+        <span class="stat-value" id="hud-time">00:00</span>
+      </div>
+      <div class="stat-block">
+        <span class="stat-label">Attention</span>
+        <span class="stars-row" id="hud-stars" aria-label="Wanted Attention Stars">☆☆☆☆☆</span>
+      </div>
+    </div>
+
+    <div class="hud-card hud-stress">
+      <div class="stress-header">
+        <span class="stress-title">Stress <span id="hud-stress-pct">0%</span></span>
+        <span class="phase-pill" id="hud-phase">MORNING GOLD</span>
+        <span class="mood-pill" id="hud-mood">CHILL</span>
+      </div>
+      <div class="stress-track">
+        <div class="stress-fill" id="hud-stress-fill"></div>
+      </div>
+      <div class="status-row">
+        <span class="drink-badge" id="hud-drink-status"></span>
+        <span class="dodge-counter" id="hud-dodge-count">Dodges: 0</span>
+      </div>
+    </div>
+
+    <div class="hud-card hud-controls">
+      <button type="button" class="seed-chip" id="hud-seed-chip" title="Click to copy seed">
+        <span>SEED:</span>
+        <strong id="hud-seed-text">DAILY</strong>
+      </button>
+      <button type="button" class="icon-btn" id="btn-mute" title="Toggle Audio">SFX: ON</button>
+      <button type="button" class="icon-btn" id="btn-pause" title="Pause (P)">Pause</button>
+    </div>
+  </div>
+
+  <!-- Wi-Fi Drop Banner -->
+  <div id="wifi-overlay">
+    <div class="spinner"></div>
+    <span>Buffering... Wi-Fi Drop!</span>
+  </div>
+
+  <!-- Lounge Pocket Banner -->
+  <div id="lounge-banner">Chai Lounge Zone — Cooling Stress &amp; Attention</div>
+
+  <!-- Manager Cameo -->
+  <div id="manager-cameo">
+    <div class="manager-avatar">
+      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#fca5a5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+        <circle cx="12" cy="7" r="4"></circle>
+      </svg>
+    </div>
+    <div class="manager-meta">
+      <span class="manager-role">Engineering Manager</span>
+      <span class="manager-quote" id="manager-quote-text">Camera on?</span>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast">Copied to clipboard!</div>
+
+  <!-- Start Screen -->
+  <div class="overlay" id="start-overlay">
+    <div class="modal">
+      <div class="brand-tag">Office Streets Edition</div>
+      <h1>DEADLINE DODGER</h1>
+      <p class="subtitle">
+        Cruise through sunlit corporate boulevards past developer halls and executive bays. Dodge bugs, meetings, and ambush syncs before your stress hits 100%.
+      </p>
+
+      <div class="seed-box">
+        <div class="seed-box-header">
+          <span>Daily Office Code / Seed</span>
+          <span id="start-best-label">High Score: 0</span>
+        </div>
+        <div class="seed-input-row">
+          <input type="text" class="seed-input" id="seed-input" maxlength="24" placeholder="Enter seed..." />
+          <button type="button" class="icon-btn" id="btn-daily-seed">Daily</button>
+          <button type="button" class="icon-btn" id="btn-random-seed">Random</button>
+          <button type="button" class="icon-btn" id="btn-copy-seed">Copy Seed</button>
+        </div>
+      </div>
+
+      <div class="legend-grid">
+        <div class="legend-item">
+          <strong class="legend-red">Red BUG / PING / MEETING</strong>
+          <span>Cruise wide lanes to avoid deliverables and attention stars.</span>
+        </div>
+        <div class="legend-item">
+          <strong class="legend-amber">Quick Sync ("Got 2 mins?")</strong>
+          <span>Pauses mid-boulevard, then dives diagonally toward you.</span>
+        </div>
+        <div class="legend-item">
+          <strong class="legend-pink">Reply-All &amp; Wi-Fi Drop</strong>
+          <span>Emails spawn spreading copies; Wi-Fi briefly stutters steering.</span>
+        </div>
+        <div class="legend-item">
+          <strong class="legend-green">Coffee, Chai &amp; Lounge Zones</strong>
+          <span>Coffee = fast/slippery, Chai &amp; Lounges cool stress and stars, Decaf = slump!</span>
+        </div>
+      </div>
+
+      <button type="button" class="primary-btn" id="btn-start">CLOCK IN &amp; CRUISE</button>
+      <div class="controls-hint">
+        Steer: <strong>A / D</strong>, <strong>Arrow Keys</strong>, or <strong>Drag</strong> &bull; Pace: <strong>W / S</strong> &bull; Pause: <strong>P</strong>
+      </div>
+    </div>
+  </div>
+
+  <!-- Pause Overlay -->
+  <div class="overlay hidden" id="pause-overlay">
+    <div class="modal modal-compact">
+      <div class="brand-tag">Lounge Break</div>
+      <h1 class="title-md">SHIFT PAUSED</h1>
+      <p class="subtitle">
+        Active Seed: <strong id="pause-seed-label" class="mono-light"></strong>
+      </p>
+      <button type="button" class="primary-btn btn-spacer" id="btn-resume">RESUME SHIFT (P)</button>
+      <div class="btn-row">
+        <button type="button" class="secondary-btn" id="btn-pause-restart">Restart Run</button>
+        <button type="button" class="secondary-btn" id="btn-pause-menu">Main Menu</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Fake Deploy Overlay -->
+  <div class="overlay hidden" id="deploy-overlay">
+    <div class="modal deploy-box">
+      <div class="brand-tag">Production Pipeline</div>
+      <div class="deploy-status" id="deploy-status-text">Deploying to Prod... 0%</div>
+      <div class="deploy-track">
+        <div class="deploy-fill" id="deploy-fill"></div>
+      </div>
+      <div class="deploy-sub" id="deploy-subtext">
+        Running final sanity checks on Friday at 4:59 PM...
+      </div>
+    </div>
+  </div>
+
+  <!-- HR Ticket Summary Overlay -->
+  <div class="overlay hidden" id="gameover-overlay">
+    <div class="modal">
+      <div class="brand-tag brand-danger">Incident Filed</div>
+      <h1 class="title-md">HR TICKET SUMMARY</h1>
+      <p class="subtitle subtitle-tight">
+        Your stress hit 100%. Workplace Operations has filed an automated ticket.
+      </p>
+
+      <div class="ticket-card">
+        <div class="ticket-top">
+          <span class="ticket-id" id="ticket-id">HR-0000</span>
+          <span class="severity-badge" id="ticket-severity">CRITICAL (P0)</span>
+        </div>
+        <div class="ticket-grid">
+          <div>
+            <div class="ticket-field-label">Reason</div>
+            <div class="ticket-field-value" id="ticket-reason">Fatal Bug Collision</div>
+          </div>
+          <div>
+            <div class="ticket-field-label">Survival Time</div>
+            <div class="ticket-field-value mono" id="ticket-time">00:00.0</div>
+          </div>
+          <div>
+            <div class="ticket-field-label">Score</div>
+            <div class="ticket-field-value mono" id="ticket-score">0</div>
+          </div>
+          <div>
+            <div class="ticket-field-label">Office Seed</div>
+            <div class="ticket-field-value mono" id="ticket-seed">DAILY</div>
+          </div>
+        </div>
+        <div class="roast-box" id="ticket-roast"></div>
+      </div>
+
+      <button type="button" class="primary-btn" id="btn-copy-ticket">1-CLICK COPY HR TICKET</button>
+      <div class="btn-row">
+        <button type="button" class="secondary-btn" id="btn-restart">Clock Back In</button>
+        <button type="button" class="secondary-btn" id="btn-menu">Change Seed</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
